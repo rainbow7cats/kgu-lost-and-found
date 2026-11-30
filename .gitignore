@@ -1,0 +1,18 @@
+# 비밀 키 — 절대 올리지 않음
+.env
+.env.*
+!.env.example
+
+# 설치·빌드 결과물
+node_modules/
+dist/
+build/
+.vercel/
+
+# 운영체제·편집기 파일
+.DS_Store
+.vscode/
+*.log
+
+# 에이전트 도구 상태 파일
+.omc/
