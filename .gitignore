@@ -16,3 +16,5 @@ build/
 
 # 에이전트 도구 상태 파일
 .omc/
+.vercel
+supabase/.temp/

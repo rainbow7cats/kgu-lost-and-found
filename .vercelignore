@@ -1,0 +1,8 @@
+supabase/
+docs/
+README.md
+.omc/
+.env
+.env.*
+.git/
+node_modules/

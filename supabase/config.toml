@@ -1,0 +1,4 @@
+project_id = "kgu-lost-and-found"
+
+[functions.kgu-posts]
+verify_jwt = false

@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="경기대 분실물 찾기 실습용 게시판">
+  <title>경기대 분실물 찾기</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="shared-config.js" defer></script>
+  <script src="shared.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="map.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-content">
+      <span class="brand"><span class="brand-symbol" aria-hidden="true">K</span> 경기대 분실물 찾기</span>
+      <span class="demo-label"><span aria-hidden="true"></span> 실습용 데모</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="page-intro">
+      <h1>수원캠퍼스 분실물 지도</h1>
+      <p>약도의 점을 눌러 물건 이름과 장소를 확인하세요.</p>
+    </div>
+
+    <section class="board" aria-label="분실물 게시판">
+      <div class="board-toolbar">
+        <div class="view-controls" role="group" aria-label="게시판 보기 방식">
+          <button id="map-view" class="view-button" type="button" aria-controls="map-panel" aria-pressed="true">지도</button>
+          <button id="list-view" class="view-button" type="button" aria-controls="post-panel" aria-pressed="false">목록</button>
+        </div>
+        <button id="new-post" class="action-button action-primary" type="button" hidden>글쓰기</button>
+      </div>
+      <p id="shared-status" class="board-message" role="status" hidden></p>
+      <div id="post-tabs" class="tabs" role="tablist" hidden aria-label="게시글 종류">
+        <button id="found-tab" class="tab" type="button" role="tab" aria-selected="true"
+          aria-controls="post-panel" data-type="found">
+          주웠어요 <span class="tab-count" aria-hidden="true"></span>
+        </button>
+        <button id="lost-tab" class="tab" type="button" role="tab" aria-selected="false"
+          aria-controls="post-panel" tabindex="-1" data-type="lost">
+          찾아요 <span class="tab-count" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div id="post-panel" role="tabpanel" aria-labelledby="found-tab" hidden>
+        <div class="filter-bar" role="search" aria-label="분실물 검색 및 필터">
+          <label class="search-field">
+            <span class="visually-hidden">물건 이름, 장소, 특징 검색</span>
+            <span class="search-icon" aria-hidden="true"></span>
+            <input id="search" type="search" placeholder="물건 이름, 장소 등으로 검색" autocomplete="off">
+          </label>
+          <label class="select-field">
+            <span class="visually-hidden">카테고리</span>
+            <select id="category"><option value="">전체 카테고리</option></select>
+          </label>
+          <label class="select-field">
+            <span class="visually-hidden">장소</span>
+            <select id="place"><option value="">전체 장소</option></select>
+          </label>
+        </div>
+
+        <div class="list-header">
+          <h2><span id="list-title">주운 물건</span> <span id="result-count" role="status"></span></h2>
+          <div class="list-controls">
+            <span class="sort-label">등록 최신순</span>
+            <button id="reset-filters" class="reset-link" type="button" hidden>필터 초기화</button>
+          </div>
+        </div>
+        <ul id="post-list" class="post-list"></ul>
+        <div id="empty-state" class="empty-state" hidden>
+          <p><strong>조건에 맞는 글이 없어요.</strong></p>
+          <p>검색어를 바꾸거나 필터를 초기화해 보세요.</p>
+        </div>
+      </div>
+
+      <section id="map-panel" aria-label="수원캠퍼스 약도">
+        <ul class="map-legend" aria-label="지도 범례">
+          <li><span class="legend-dot point-found"></span>주웠어요</li>
+          <li><span class="legend-dot point-lost"></span>찾아요</li>
+        </ul>
+        <div class="map-frame" id="board-map"></div>
+        <noscript><p class="empty-state">JavaScript를 켜면 약도와 목록을 볼 수 있어요.</p></noscript>
+        <p class="map-caption">건물과 위치를 간략히 표시한 약도입니다. 가까운 점은 누르기 쉽게 조금씩 띄워 표시합니다.</p>
+        <div class="map-card" id="map-card" hidden>
+          <div>
+            <strong id="map-post-title"></strong>
+            <p><span id="map-post-place"></span> · <span id="map-post-time"></span></p>
+          </div>
+          <button id="map-post-detail" class="action-button" type="button">상세 보기</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="shell site-footer">
+    <p id="board-storage-note">새 글은 현재 브라우저에 저장됩니다. 연습할 때는 가상 정보를 사용해 주세요.</p>
+  </footer>
+
+  <dialog id="post-detail" aria-labelledby="detail-title">
+    <div class="detail-content">
+      <form method="dialog">
+        <button class="detail-close" aria-label="상세 닫기" autofocus>×</button>
+      </form>
+      <div class="detail-badges">
+        <span id="detail-type" class="type-label"></span>
+        <span id="detail-status" class="status"></span>
+      </div>
+      <h2 id="detail-title"></h2>
+      <div id="detail-photo"></div>
+      <dl id="detail-fields" class="detail-fields"></dl>
+      <p id="pickup-note" class="pickup-note">보관처 방문 시 물건의 특징을 설명한 뒤 찾아갑니다.</p>
+      <div class="dialog-actions" id="post-actions" hidden>
+        <button id="resolve-post" class="action-button" type="button" data-action="resolve">해결 처리</button>
+        <button id="delete-post" class="action-button action-danger" type="button" data-action="delete">글 삭제</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="post-editor" aria-labelledby="editor-title">
+    <div class="detail-content">
+      <form method="dialog">
+        <button class="detail-close" aria-label="글쓰기 닫기">×</button>
+      </form>
+      <h2 class="dialog-title" id="editor-title">글쓰기</h2>
+      <form id="editor-form" class="post-form">
+        <div class="form-field">
+          <label for="editor-kind">글 종류</label>
+          <select id="editor-kind">
+            <option value="found">주웠어요</option>
+            <option value="lost">찾아요</option>
+          </select>
+        </div>
+        <fieldset id="found-fields" class="form-fields">
+          <label for="found-item">물건 이름</label>
+          <select id="found-item" name="item" required>
+            <option value="">물건 고르기</option>
+          </select>
+          <div id="other-item-field" class="form-field" hidden>
+            <label for="other-item">기타 물건 이름</label>
+            <input id="other-item" name="other_item" type="text" maxlength="30" required
+              aria-describedby="other-item-hint" disabled>
+            <p id="other-item-hint" class="form-hint">30자 이내로 적어 주세요. 색·브랜드·특징은 쓰지 마세요.</p>
+          </div>
+        </fieldset>
+
+        <fieldset id="lost-name-fields" class="form-fields">
+          <label for="lost-item">물건 이름</label>
+          <input id="lost-item" name="item_name" type="text" maxlength="60" required>
+          <label for="post-category">카테고리</label>
+          <select id="post-category" name="category" required>
+            <option value="">카테고리 고르기</option>
+          </select>
+        </fieldset>
+
+        <div class="form-field">
+          <label id="post-place-label" for="post-place">장소</label>
+          <select id="post-place" name="place" required>
+            <option value="">장소 고르기</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label id="post-time-label" for="post-time">시간</label>
+          <input id="post-time" name="time" type="datetime-local" required>
+        </div>
+
+        <div class="form-field">
+          <button id="toggle-picker" class="action-button picker-toggle" type="button"
+            aria-controls="picker-panel" aria-expanded="false">지도에서 위치 선택</button>
+          <p id="picker-selection" class="form-hint" role="status"></p>
+          <div id="picker-panel" hidden>
+            <div class="map-frame picker-frame" id="picker-map"></div>
+            <p class="map-caption">약도의 지점이나 건물 이름을 누르세요.</p>
+          </div>
+        </div>
+
+        <fieldset id="storage-fields" class="form-fields">
+          <label for="post-storage">보관처</label>
+          <select id="post-storage" name="storage" required>
+            <option value="">보관처 고르기</option>
+          </select>
+          <label for="storage-detail">보관처 상세 위치 <span class="form-hint">(선택)</span></label>
+          <input id="storage-detail" name="storage_detail" type="text" maxlength="80"
+            placeholder="예: 1층 출입구 옆" aria-describedby="storage-hint">
+          <p id="storage-hint" class="form-hint">색·브랜드·특징은 쓰지 마세요.</p>
+        </fieldset>
+
+        <fieldset id="lost-detail-fields" class="form-fields">
+          <label for="post-description">특징 설명 <span class="form-hint">(선택)</span></label>
+          <textarea id="post-description" name="description" rows="3" maxlength="500"
+            aria-describedby="description-hint"></textarea>
+          <p id="description-hint" class="form-hint">실제 이름, 학번, 연락처는 쓰지 마세요.</p>
+          <label for="post-photo">사진 한 장 <span class="form-hint">(선택)</span></label>
+          <input id="post-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"
+            aria-describedby="photo-hint">
+          <p id="photo-hint" class="form-hint">JPEG, PNG, WebP · 최대 10MB. 학생증·카드의 이름과 번호는 가려 주세요.</p>
+          <label for="post-contact">연락 방법 <span class="form-hint">(선택)</span></label>
+          <select id="post-contact" name="contact_type">
+            <option value="">선택 안 함</option>
+            <option value="link">링크</option>
+            <option value="email">이메일</option>
+            <option value="phone">전화번호</option>
+            <option value="place">교내 장소</option>
+          </select>
+          <div id="contact-value-field" class="form-field" hidden>
+            <label id="contact-value-label" for="contact-value">연락처</label>
+            <input id="contact-value" name="contact_value" type="text" maxlength="200"
+              autocomplete="off" aria-describedby="contact-hint" required disabled>
+            <p id="contact-hint" class="form-hint">연습에는 가상 정보를 입력해 주세요.</p>
+          </div>
+        </fieldset>
+
+        <div class="form-field">
+          <label for="post-password">비밀번호 (숫자 4자리)</label>
+          <input id="post-password" name="password" type="password" inputmode="numeric"
+            autocomplete="new-password" pattern="[0-9]{4}" maxlength="4" required aria-describedby="password-hint">
+          <p id="password-hint" class="form-hint">해결 처리와 삭제에 사용합니다.</p>
+        </div>
+        <p id="editor-error" class="form-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="action-button action-primary" type="submit">저장</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="post-manager" aria-labelledby="manager-title">
+    <div class="detail-content">
+      <form method="dialog">
+        <button class="detail-close" aria-label="글 관리 닫기">×</button>
+      </form>
+      <h2 class="dialog-title" id="manager-title">글 관리</h2>
+      <form id="manager-form" class="post-form">
+        <p id="manager-note" class="form-hint"></p>
+        <div class="form-field">
+          <label for="manager-password">비밀번호 (숫자 4자리)</label>
+          <input id="manager-password" name="password" type="password" inputmode="numeric"
+            autocomplete="off" pattern="[0-9]{4}" maxlength="4" required>
+        </div>
+        <p id="manager-error" class="form-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="action-button action-primary" type="submit">확인</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <template id="post-template">
+    <li>
+      <button type="button" class="post-card">
+        <span class="card-category"></span>
+        <span class="card-title"></span>
+        <span class="card-meta">
+          <span class="card-place"></span>
+          <span class="card-time"><time></time></span>
+        </span>
+        <span class="status"></span>
+        <span class="card-chevron" aria-hidden="true"></span>
+      </button>
+    </li>
+  </template>
+</body>
+</html>
